@@ -18,6 +18,12 @@ def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_home_shows_deploy_version_slot():
+    page = client.get("/").text
+    assert 'id="deployVersion"' in page and 'fetch("/version")' in page
+    assert "commit" in client.get("/version").json()
+
+
 def test_weather_question_picks_weather_tool():
     turn = next(e for e in chat("내일 서울 날씨 어때?") if e["type"] == "turn")
     assert [t["name"] for t in turn["tools"]] == ["get_weather"]
