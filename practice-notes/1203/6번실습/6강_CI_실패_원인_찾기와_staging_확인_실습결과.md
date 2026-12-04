@@ -169,3 +169,10 @@ def test_fine_dust_question_picks_air_quality_tool():
 | CI 테스트 (`test`, 브랜치 보호로 필수) | A 위기 판정, B 날씨 키워드, C 시간대 | 화면 모양(D), 말투, 실제 LLM 답 |
 | staging 에서 사람이 써 보기 | **D 보내기 버튼 사라짐** | 사람이 안 눌러 본 기능 |
 | production 배포 승인 | (staging 확인을 마친 변경만 승인) | 승인하는 사람이 확인하지 않은 것 |
+
+## production 반영
+| 단계 | 결과 |
+| --- | --- |
+| [PR #25](https://github.com/SeGwonKIM/friend-agent/pull/25) (이 기록 → staging) | CI 통과 → 웹 Merge `790b2d6` |
+| [PR #26](https://github.com/SeGwonKIM/friend-agent/pull/26) (staging → main) | E04 테스트 + 6강 기록. #22/#24 는 서로 상쇄돼 `static/index.html` 변경 없음 → 웹 Merge `1600412`, staging 브랜치 유지 |
+| production 배포 | test 20초 → 배포 승인 대기 → 사용자 승인 → deploy 1분 32초, 총 5분 7초 성공 → `friend-agent-00022-fd8`, commit `1600412`, env `production`. 보내기 버튼 정상 |
