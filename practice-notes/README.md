@@ -25,6 +25,7 @@
 | 4 | [staging과 production 나누기](1203/4번실습/4강_staging과_production_나누기_실습결과.md) | [make_staging_secret.ps1](1203/4번실습/make_staging_secret.ps1) — 키를 화면·기록에 남기지 않고 시크릿 만들기 |
 | 5 | [브랜치 보호](1203/5번실습/5강_브랜치_보호_실습결과.md) | |
 | 6 | [CI 실패 원인 찾기와 staging 확인](1203/6번실습/6강_CI_실패_원인_찾기와_staging_확인_실습결과.md) | [staging 화면 캡처](1203/6번실습/D_버튼_사라짐_staging.png), `tests/test_air_quality.py` (E04) |
+| 7 | [정리와 회고](1203/7번실습/7강_정리와_회고_실습결과.md) | 남은 빈 곳을 실제 설정에서 확인 (같은 소스, 다른 이미지 다이제스트 등) |
 
 > 4강부터 변경은 **작업 브랜치 → PR(base `staging`) → staging 배포 확인 → staging→main PR → 배포 승인 → production** 순서로 나갑니다.
 
@@ -52,5 +53,7 @@
 | #22 / #24 | 보내기 버튼 숨김 / 그 Revert (base: staging) | CI 통과 → staging 에서 발견 → Revert. main 으로 보내지 않음 |
 | #23 | E04 테스트 추가 (base: staging) | CI `13 passed` → Merged |
 | #25 | 1203 6강 실습 기록 (base: staging) | Merged |
+| #26 | staging 변경을 production 에 반영 (6강 실습 기록, E04 테스트) | Merged → 승인 후 production 배포 (`friend-agent-00022-fd8`) |
+| #27 | 1203 7강 정리와 회고 기록 (base: staging) | Merged |
 
 > 스크립트 안의 경로(`C:\ai-aigent\...`)는 실습한 PC 기준입니다. 다른 PC에서 쓰려면 경로를 바꿔야 합니다.
