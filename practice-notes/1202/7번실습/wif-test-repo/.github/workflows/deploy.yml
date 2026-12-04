@@ -1,0 +1,28 @@
+# 1202 friend-agent 의 deploy.yml 과 같은 인증 단계(google-github-actions/auth@v3)를 쓴다.
+# 안전을 위해 배포 단계는 빼고, 인증이 (예상과 달리) 통과하면 실패로 끝나는 확인 단계로 바꿨다.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+
+      - name: 여기까지 오면 안 됨
+        run: |
+          echo "인증이 통과했습니다. 속성 조건이 다른 저장소를 막지 못하고 있습니다."
+          exit 1
