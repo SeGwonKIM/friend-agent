@@ -512,7 +512,8 @@ $("#photoInput").onchange = async () => {
     const r = await fetch("/api/ocr", {method: "POST", body: form, headers: token ? {Authorization: `Bearer ${token}`} : {}});
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || r.status);
-    $("#input").value = `사진에서 읽은 글이야. 여기 있는 일정 중에 알려 줘야 할 게 있으면 약속으로 저장해 줘.\n${data.text}`;
+    const codes = (data.codes || []).map(c => `\n[QR 코드] ${c}`).join("");
+    $("#input").value = `사진에서 읽은 글이야. 여기 있는 일정 중에 알려 줘야 할 게 있으면 약속으로 저장해 줘.\n${data.text}${codes}`;
     autosize(); $("#input").focus();
   } catch (err) {
     alert("사진에서 글자를 읽지 못했어요: " + err.message);
