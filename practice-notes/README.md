@@ -13,7 +13,7 @@
 | 4 | [GitHub Actions에 배포 권한 주기 (WIF)](1202/4번실습/4강_GitHub_Actions에_배포_권한_주기_실습결과.md) | [wif_setup.ps1](1202/4번실습/wif_setup.ps1) |
 | 5 | [머지하면 배포되는 워크플로](1202/5번실습/5강_머지하면_배포되는_워크플로_실습결과.md) | |
 | 6 | [자동 배포에서 생기는 문제와 되돌리기](1202/6번실습/6강_자동_배포에서_생기는_문제와_되돌리기_실습결과.md) | [pr_flow.ps1](1202/6번실습/pr_flow.ps1) — 푸시 / noreply 머지 + 배포 지켜보기 |
-| 7 | [추가 과제](1202/7번실습/7강_추가_과제_실습결과.md) | [audit_summary.py](1202/7번실습/audit_summary.py) — 감사 로그 요약 |
+| 7 | [추가 과제](1202/7번실습/7강_추가_과제_실습결과.md) | [audit_summary.py](1202/7번실습/audit_summary.py) — 감사 로그 요약, [wif-test-repo/](1202/7번실습/wif-test-repo/) — 과제 2 연습 저장소 사본 |
 
 ## 1203 — CI 테스트와 staging 환경 만들기
 
@@ -23,6 +23,7 @@
 | 2 | [테스트 만들고 로컬에서 돌리기](1203/2번실습/2강_테스트_만들고_로컬에서_돌리기_실습결과.md) | [tz_compare.ps1](1203/2번실습/tz_compare.ps1) — Windows에서 한국 시간 / UTC pytest 비교 |
 | 3 | [PR마다 CI 테스트 돌리기](1203/3번실습/3강_PR마다_CI_테스트_돌리기_실습결과.md) | |
 | 4 | [staging과 production 나누기](1203/4번실습/4강_staging과_production_나누기_실습결과.md) | [make_staging_secret.ps1](1203/4번실습/make_staging_secret.ps1) — 키를 화면·기록에 남기지 않고 시크릿 만들기 |
+| 5 | [브랜치 보호](1203/5번실습/5강_브랜치_보호_실습결과.md) | |
 
 > 4강부터 변경은 **작업 브랜치 → PR(base `staging`) → staging 배포 확인 → staging→main PR → 배포 승인 → production** 순서로 나갑니다.
 
@@ -43,5 +44,7 @@
 | #13 | staging, production 환경으로 나눠 배포 (base: staging) | Merged → staging 배포 |
 | #14 | staging 변경을 production 에 반영 | Merged → 승인 후 production 배포 |
 | #15 | 1203 4강 실습 기록 추가 (base: staging) | Merged |
+| #16 | staging 변경을 production 에 반영 (4강 실습 기록) | Merged → 승인 후 production 배포 |
+| #17 | 1203 5강 실습 기록 + 1202 7강 과제 2 결과 (base: staging) | 브랜치 보호 후 첫 **웹 Merge 버튼** 머지 |
 
 > 스크립트 안의 경로(`C:\ai-aigent\...`)는 실습한 PC 기준입니다. 다른 PC에서 쓰려면 경로를 바꿔야 합니다.
