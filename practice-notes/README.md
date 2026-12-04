@@ -24,6 +24,7 @@
 | 3 | [PR마다 CI 테스트 돌리기](1203/3번실습/3강_PR마다_CI_테스트_돌리기_실습결과.md) | |
 | 4 | [staging과 production 나누기](1203/4번실습/4강_staging과_production_나누기_실습결과.md) | [make_staging_secret.ps1](1203/4번실습/make_staging_secret.ps1) — 키를 화면·기록에 남기지 않고 시크릿 만들기 |
 | 5 | [브랜치 보호](1203/5번실습/5강_브랜치_보호_실습결과.md) | |
+| 6 | [CI 실패 원인 찾기와 staging 확인](1203/6번실습/6강_CI_실패_원인_찾기와_staging_확인_실습결과.md) | [staging 화면 캡처](1203/6번실습/D_버튼_사라짐_staging.png), `tests/test_air_quality.py` (E04) |
 
 > 4강부터 변경은 **작업 브랜치 → PR(base `staging`) → staging 배포 확인 → staging→main PR → 배포 승인 → production** 순서로 나갑니다.
 
@@ -46,5 +47,10 @@
 | #15 | 1203 4강 실습 기록 추가 (base: staging) | Merged |
 | #16 | staging 변경을 production 에 반영 (4강 실습 기록) | Merged → 승인 후 production 배포 |
 | #17 | 1203 5강 실습 기록 + 1202 7강 과제 2 결과 (base: staging) | 브랜치 보호 후 첫 **웹 Merge 버튼** 머지 |
+| #18 | staging 변경을 production 에 반영 (5강 실습 기록) | Merged → 승인 후 production 배포 |
+| #19 / #20 / #21 | 위기 판정 / 날씨 키워드 / 약속 시간대 망가뜨린 변경 (CI 확인용) | CI 실패 → **머지 버튼 막힘** 확인 후 Closed |
+| #22 / #24 | 보내기 버튼 숨김 / 그 Revert (base: staging) | CI 통과 → staging 에서 발견 → Revert. main 으로 보내지 않음 |
+| #23 | E04 테스트 추가 (base: staging) | CI `13 passed` → Merged |
+| #25 | 1203 6강 실습 기록 (base: staging) | Merged |
 
 > 스크립트 안의 경로(`C:\ai-aigent\...`)는 실습한 PC 기준입니다. 다른 PC에서 쓰려면 경로를 바꿔야 합니다.
