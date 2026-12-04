@@ -22,6 +22,9 @@
 | 1 | [들어가며](1203/1번실습/1강_들어가며_실습결과.md) | [상태확인.ps1](1203/1번실습/상태확인.ps1) |
 | 2 | [테스트 만들고 로컬에서 돌리기](1203/2번실습/2강_테스트_만들고_로컬에서_돌리기_실습결과.md) | [tz_compare.ps1](1203/2번실습/tz_compare.ps1) — Windows에서 한국 시간 / UTC pytest 비교 |
 | 3 | [PR마다 CI 테스트 돌리기](1203/3번실습/3강_PR마다_CI_테스트_돌리기_실습결과.md) | |
+| 4 | [staging과 production 나누기](1203/4번실습/4강_staging과_production_나누기_실습결과.md) | [make_staging_secret.ps1](1203/4번실습/make_staging_secret.ps1) — 키를 화면·기록에 남기지 않고 시크릿 만들기 |
+
+> 4강부터 변경은 **작업 브랜치 → PR(base `staging`) → staging 배포 확인 → staging→main PR → 배포 승인 → production** 순서로 나갑니다.
 
 ## PR 기록
 
@@ -36,5 +39,9 @@
 | #9 | 약속 시각 테스트 추가 (E07) | Merged |
 | #10 | PR마다 테스트를 돌리는 CI 추가 | Merged |
 | #11 | 약속 시각 저장 형식 단순화 (CI 확인용) | CI 실패 확인 후 Closed |
+| #12 | 1202·1203 실습 기록 추가 (이 폴더) | Merged |
+| #13 | staging, production 환경으로 나눠 배포 (base: staging) | Merged → staging 배포 |
+| #14 | staging 변경을 production 에 반영 | Merged → 승인 후 production 배포 |
+| #15 | 1203 4강 실습 기록 추가 (base: staging) | Merged |
 
 > 스크립트 안의 경로(`C:\ai-aigent\...`)는 실습한 PC 기준입니다. 다른 PC에서 쓰려면 경로를 바꿔야 합니다.
