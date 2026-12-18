@@ -6,6 +6,19 @@
 - "목요일 아침에 우산 챙기라고 알려 줘"처럼 부탁한 약속은 때가 되면 친구가 먼저 말을 걸어 전합니다.
 - 화면과 API를 FastAPI 하나가 함께 제공하는 단일 서비스입니다. 배포와 운영 실습의 예시 코드로 씁니다.
 
+## 15강: 로그와 피드백으로 개선하기
+
+대화 한 턴을 Langfuse 트레이스로 남기고, 답마다 👍 / 👎 별로예요를 받아 고칠 점을 찾았습니다. 과정과 결과는 [REPORT.md](REPORT.md)에 있습니다.
+
+| 그림 | 내용 |
+| --- | --- |
+| [improve-1-overview.png](improve-1-overview.png) | 전체 흐름 한눈에 보기 |
+| [improve-2-problem.png](improve-2-problem.png) | 문제 후보 5개 비교와 고른 이유 |
+| [improve-3-change.png](improve-3-change.png) | v2에서 바꾼 한 가지 (도구 선택 JSON 읽기) |
+| [improve-4-results.png](improve-4-results.png) | 실험 결과와 배포 뒤 version별 비교 |
+
+![한눈에 보기](improve-1-overview.png)
+
 ## 저장소 만들기
 
 이 저장소는 GitHub 템플릿 저장소입니다. 오른쪽 위의 **Use this template > Create a new repository** 를 눌러 내 계정에 **공개(Public)** 저장소로 만든 뒤, 내 노트북으로 내려받습니다.
