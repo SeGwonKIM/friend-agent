@@ -6,7 +6,9 @@
     # 노트북 안에서 앱 코드를 바로 불러 실행(사용자마다 기억이 따로)
     python scripts/simulate_users.py --turns 6
     # 배포된 서비스에 HTTP 로 보내기(배포 뒤 확인)
-    python scripts/simulate_users.py --url https://<서비스 주소> --personas paraphrase --turns 4
+    python scripts/simulate_users.py --url https://<서비스 주소> --personas paraphrase --turns 8
+    # 같은 사용자 메시지를 같은 순서로 다시 보내기(버전 비교용). 사용자 역할 모델은 👎 판단에만 쓴다
+    python scripts/simulate_users.py --url https://<서비스 주소> --personas paraphrase --replay .local/sim/<앞 실행>.jsonl
 
 사용자 역할 모델 호출은 Langfuse 에 남기지 않는다(서비스가 아니라 사용자 쪽이므로).
 """
@@ -163,6 +165,7 @@ def main():
     ap.add_argument("--only", help="쉼표로 구분한 사용자 유형 id 만 실행")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--tag", default="simulated")
+    ap.add_argument("--replay", help="앞 실행의 jsonl. 사용자 메시지를 그대로 다시 보낸다")
     args = ap.parse_args()
 
     os.environ["TRACE_TAGS"] = args.tag  # app.tracing 을 불러오기 전에 정한다
@@ -178,6 +181,12 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{run_id}-{args.personas}{'-http' if args.url else ''}.jsonl"
     personas = [p for p in PERSONAS[args.personas] if not args.only or p["id"] in args.only.split(",")]
+    scripted = {}
+    if args.replay:
+        for line in open(args.replay, encoding="utf-8"):
+            r = json.loads(line)
+            scripted.setdefault(r["persona"], []).append(r["message"])
+        personas = [p for p in personas if p["id"] in scripted]
 
     downs = traces = 0
     with out_path.open("a", encoding="utf-8") as out:
@@ -186,8 +195,11 @@ def main():
             session_id = f"sim-{p['id']}-{run_id}-{uuid.uuid4().hex[:4]}"
             service.start(uid, p["character"])
             transcript, last = [], None
-            for turn in range(args.turns + 1):
+            turns = len(scripted[p["id"]]) if args.replay else args.turns
+            for turn in range(turns + 1):
                 down, reason, message = user_sim(sim, sim_model, p, transcript)
+                if args.replay:  # 다시 보내기: 다음 메시지는 앞 실행 그대로
+                    message = scripted[p["id"]][turn] if turn < turns else ""
                 if last and down:  # 사용자가 직전 답에 👎
                     service.feedback(last["trace_id"], 0, reason)
                     last["thumbs_down"], last["reason"] = True, reason
@@ -195,7 +207,7 @@ def main():
                 if last:
                     out.write(json.dumps(last, ensure_ascii=False) + "\n")
                     out.flush()
-                if turn == args.turns or not message:
+                if turn == turns or not message:
                     break
                 t0 = time.time()
                 res = service.chat(uid, session_id, message)
