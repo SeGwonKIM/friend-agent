@@ -112,17 +112,47 @@ def rule_choose(message, now, location):
 
 # ── 모델 ────────────────────────────────────────────────────────────
 
+def parse_choice(data):
+    """모델이 낸 도구 선택 JSON 을 읽는다. 모양이 조금 달라도 모델이 고른 그대로 읽는다.
+
+    로그(15강)에서 모델은 도구를 제대로 골랐는데 아래 모양으로 낸 경우가 48턴 중 4번 있었고,
+    그대로 읽으면 확신도가 0 이 되거나 도구가 사라져 '못 한다'는 답으로 이어졌다.
+    - confidence, reason 을 tools 배열 안에 넣음: [{"name": ...}, {"confidence": 0.8, "reason": "..."}]
+    - tools 를 배열이 아니라 객체 하나로 냄: {"name": "list_reminders", "args": {}}
+    돌려주는 값: (도구 목록, 확신도, 이유, 바로잡은 내용)
+    """
+    raw = data.get("tools") or []
+    fixes = []
+    if isinstance(raw, dict):
+        raw = [raw] if raw.get("name") else []
+        if raw:
+            fixes.append("모델이 tools 를 객체 하나로 내서 배열로 바꿔 읽었습니다.")
+    tools, confidence, reason = [], data.get("confidence"), data.get("reason")
+    for t in raw if isinstance(raw, list) else []:
+        if not isinstance(t, dict):
+            continue
+        if t.get("name") in TOOLS:
+            tools.append({"name": t["name"], "args": t.get("args") if isinstance(t.get("args"), dict) else {}})
+        elif "name" not in t and ("confidence" in t or "reason" in t):
+            if confidence is None and "confidence" in t:
+                confidence = t["confidence"]
+                fixes.append("모델이 confidence 를 tools 안에 넣어서 꺼내 읽었습니다.")
+            if reason is None:
+                reason = t.get("reason")
+    try:
+        confidence = max(0.0, min(1.0, float(confidence if confidence is not None else 0)))
+    except (TypeError, ValueError):
+        confidence = 0.0
+    return tools, confidence, str(reason or ""), fixes
+
+
 def model_choose(message, history, now, location, llm):
     recent = "\n".join(f"{m['role']}: {m['content']}" for m in history[-4:]) or "(없음)"
     user = (f"[지금] {now.isoformat()} ({when.WEEKDAYS[now.weekday()]}요일)\n[달력]\n{when.calendar_hint(now)}\n"
             f"[사용자 지역] {location}\n[최근 대화]\n{recent}\n\n[메시지]\n{message}")
-    data = llm.complete_json(router_prompt(), user)
-    tools = []
-    for t in data.get("tools") or []:
-        if isinstance(t, dict) and t.get("name") in TOOLS:
-            tools.append({"name": t["name"], "args": t.get("args") if isinstance(t.get("args"), dict) else {}})
-    confidence = max(0.0, min(1.0, float(data.get("confidence", 0))))
-    result = ToolChoice(tools[:MAX_TOOLS], confidence, str(data.get("reason", "")), "model")
+    data = llm.complete_json(router_prompt(), user, name="router-llm")
+    tools, confidence, reason, fixes = parse_choice(data)
+    result = ToolChoice(tools[:MAX_TOOLS], confidence, reason, "model", guards=fixes)
 
     # 안전장치: 지난 연도로 적힌 날짜는 올해로 고친다
     for t in result.tools:

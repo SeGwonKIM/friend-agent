@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+# 대화 원문이 든 실행 결과. 저장소에 올리지 않는다
+.local/

@@ -7,6 +7,9 @@ fake 는 키 없이 화면과 흐름을 확인하거나 테스트할 때 쓰는 
 import json
 import re
 import time
+from datetime import datetime, timezone
+
+from app import tracing
 
 
 class OpenAICompatibleLLM:
@@ -18,25 +21,45 @@ class OpenAICompatibleLLM:
         self.client = OpenAI(api_key=api_key, base_url=base_url, timeout=60)
         self.model = model
 
-    def complete_json(self, system, user):
+    @staticmethod
+    def _usage(usage):
+        if not usage:
+            return None
+        return {"input": usage.prompt_tokens, "output": usage.completion_tokens}
+
+    def complete_json(self, system, user, name="complete-json"):
         """도구 선택처럼 정해진 형식의 답이 필요할 때. JSON 하나를 받아 dict로 돌려준다."""
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format={"type": "json_object"},
-        )
-        return json.loads(response.choices[0].message.content)
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        with tracing.step(name, as_type="generation", model=self.model, input=messages) as gen:
+            response = self.client.chat.completions.create(
+                model=self.model, messages=messages, response_format={"type": "json_object"},
+            )
+            text = response.choices[0].message.content
+            gen.update(output=text, usage_details=self._usage(response.usage))
+        return json.loads(text)
 
-    def complete_text(self, messages):
-        response = self.client.chat.completions.create(model=self.model, messages=messages)
-        return response.choices[0].message.content.strip()
+    def complete_text(self, messages, name="complete-text"):
+        with tracing.step(name, as_type="generation", model=self.model, input=messages) as gen:
+            response = self.client.chat.completions.create(model=self.model, messages=messages)
+            text = response.choices[0].message.content.strip()
+            gen.update(output=text, usage_details=self._usage(response.usage))
+        return text
 
-    def chat_stream(self, messages):
-        """답을 만들어지는 대로 조금씩 돌려준다(스트리밍)."""
-        response = self.client.chat.completions.create(model=self.model, messages=messages, stream=True)
-        for event in response:
-            if event.choices and event.choices[0].delta.content:
-                yield event.choices[0].delta.content
+    def chat_stream(self, messages, name="reply"):
+        """답을 만들어지는 대로 조금씩 돌려준다(스트리밍). 마지막 조각에 토큰 사용량이 온다."""
+        with tracing.step(name, as_type="generation", model=self.model, input=messages) as gen:
+            response = self.client.chat.completions.create(model=self.model, messages=messages, stream=True,
+                                                           stream_options={"include_usage": True})
+            text, usage, first = "", None, None
+            for event in response:
+                if event.usage:
+                    usage = event.usage
+                if event.choices and event.choices[0].delta.content:
+                    if first is None:
+                        first = datetime.now(timezone.utc)
+                    text += event.choices[0].delta.content
+                    yield event.choices[0].delta.content
+            gen.update(output=text, usage_details=self._usage(usage), completion_start_time=first)
 
 
 class ClaudeLLM:
@@ -84,7 +107,7 @@ class ClaudeLLM:
             return self.REFUSAL_NOTICE
         return "".join(block.text for block in response.content if block.type == "text").strip()
 
-    def complete_json(self, system, user):
+    def complete_json(self, system, user, name=None):
         """정해진 형식의 답이 필요할 때. 답에서 JSON 객체 하나를 찾아 dict로 돌려준다."""
         system = system + "\n\n반드시 JSON 객체 하나만 출력한다. 설명이나 코드 블록 표시는 붙이지 않는다."
         response = self.client.beta.messages.create(**self._request(system, [{"role": "user", "content": user}]))
@@ -92,11 +115,11 @@ class ClaudeLLM:
             raise ValueError("Claude가 요청을 거절했습니다.")
         return parse_json_object(self._text(response))
 
-    def complete_text(self, messages):
+    def complete_text(self, messages, name=None):
         system, turns = self.to_claude(messages)
         return self._text(self.client.beta.messages.create(**self._request(system, turns)))
 
-    def chat_stream(self, messages):
+    def chat_stream(self, messages, name=None):
         """답을 만들어지는 대로 조금씩 돌려준다(스트리밍)."""
         system, turns = self.to_claude(messages)
         with self.client.beta.messages.stream(**self._request(system, turns)) as stream:
@@ -150,10 +173,10 @@ class FakeLLM:
             body = "그랬군요. 조금 더 이야기해 줄래요?" if polite else "그랬구나. 조금 더 얘기해 줄래?"
         return f"(가짜 응답) {body}"
 
-    def complete_text(self, messages):
+    def complete_text(self, messages, name=None):
         return self._reply(messages)
 
-    def chat_stream(self, messages):
+    def chat_stream(self, messages, name=None):
         text = self._reply(messages)
         for i in range(0, len(text), 4):
             time.sleep(self.delay)
