@@ -36,7 +36,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", required=True)
     ap.add_argument("--until")
-    ap.add_argument("--tag", default="simulated")
+    ap.add_argument("--tag", default="", help="이 태그가 붙은 것만(비우면 전부)")
     args = ap.parse_args()
     from langfuse import Langfuse
     from app.config import load_dotenv
@@ -52,7 +52,8 @@ def main():
         cursor = (r.get("meta") or {}).get("cursor")
         if not cursor or not r["data"]:
             break
-    rows = [o for o in rows if args.tag in (o.get("tags") or [])]
+    if args.tag:
+        rows = [o for o in rows if args.tag in (o.get("tags") or [])]
 
     same = changed = rescued = 0
     for o in rows:
