@@ -8,3 +8,4 @@ python-multipart>=0.0.9
 pytesseract>=0.3.10
 pyzbar>=0.1.9
 pillow>=10.4
+langfuse>=5.3
