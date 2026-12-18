@@ -82,7 +82,7 @@ def update_memories(store, uid, user_message, reply, now, llm):
         listed = "\n".join(f"- id={m['id']} ({m['kind']}) {m['text']}" for m in existing) or "(없음)"
         user = f"[지금] {now:%Y-%m-%d %H:%M}\n[달력]\n{when.calendar_hint(now)}\n[이미 있는 기억]\n{listed}\n\n[대화]\nuser: {user_message}\nassistant: {reply}"
         try:
-            plan = llm.complete_json(EXTRACT_PROMPT, user)
+            plan = llm.complete_json(EXTRACT_PROMPT, user, name="memory-extract")
         except Exception as error:
             log("WARNING", "기억 정리 실패", error=type(error).__name__)
             return {"added": [], "updated": [], "removed": []}
@@ -123,7 +123,7 @@ def maybe_summarize(store, uid, llm):
     previous = f"[기존 요약]\n{summary['text']}\n\n" if summary else ""
     if getattr(llm, "can_reason", False):
         text = llm.complete_text([{"role": "system", "content": SUMMARY_PROMPT},
-                                  {"role": "user", "content": f"{previous}[대화]\n{talk}"}])
+                                  {"role": "user", "content": f"{previous}[대화]\n{talk}"}], name="summarize")
     else:
         text = ((summary["text"] + " ") if summary else "") + f"메시지 {len(batch)}개를 주고받았다."
     store.save_summary(uid, text[:2000], batch[-1]["id"])

@@ -8,17 +8,20 @@
 - /api/greeting: 앱을 열 때 먼저 말 걸기
 - /api/ocr: 사진 속 글자 읽기(OCR_ENABLED=true 일 때), QR 코드 읽기(QR_ENABLED=true 도 켜면)
 - /api/memories, /api/reminders, /api/data: 기억, 약속, 내 데이터 관리
+- /api/report: 답 피드백(👍, 👎 별로예요). Langfuse 를 켜면 그 턴 트레이스의 점수(user-feedback)로 남긴다
 """
 import html
 import json
 import os
+import queue
+import threading
 import time
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from app import agent, ocr, qr, when
+from app import agent, ocr, qr, tracing, when
 from app.auth import Auth, User
 from app.config import ROOT, load_settings
 from app.llm import make_llm
@@ -28,6 +31,7 @@ from app.store.base import make_store
 from app.tools import CITIES
 
 settings = load_settings()  # 꼭 필요한 값이 없으면 여기서 종료한다
+tracing.init(settings)
 llm = make_llm(settings)
 store = make_store(settings)
 current_user = Auth(settings)
@@ -56,6 +60,7 @@ def get_llm():
 
 class ChatRequest(BaseModel):
     message: str
+    session_id: str | None = None  # 화면을 열 때마다 새로 만드는 대화 묶음 번호. Langfuse 세션으로 쓴다
 
 
 class SettingsRequest(BaseModel):
@@ -66,6 +71,8 @@ class SettingsRequest(BaseModel):
 class ReportRequest(BaseModel):
     message_id: int
     reason: str = ""
+    trace_id: str | None = None   # 답과 함께 받은 트레이스 번호
+    value: int = 0                # 0 = 별로예요, 1 = 좋아요
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -159,20 +166,36 @@ def chat(req: ChatRequest, user: User = Depends(current_user), model=Depends(get
     if not message:
         raise HTTPException(400, "메시지가 비어 있습니다")
 
-    def events():
+    session_id = (req.session_id or "").strip()[:64] or None
+    events_queue = queue.Queue()
+
+    # 한 턴을 스레드 하나에서 끝까지 돌린다. 스트리밍 응답은 이벤트를 여러 스레드에서 나눠 꺼내므로,
+    # 그대로 두면 Langfuse(OpenTelemetry)의 '지금 열린 관측' 정보가 스레드가 바뀔 때 끊긴다.
+    def work():
         try:
-            for event in agent.run_turn(message, user.id, model, store, settings.show_turn_panel):
-                yield json.dumps(event, ensure_ascii=False, default=str) + "\n"
+            for event in agent.run_turn(message, user.id, model, store, settings.show_turn_panel, session_id):
+                events_queue.put(event)
         except Exception as error:
             log("ERROR", "대화 처리 실패", error=type(error).__name__)
-            yield json.dumps({"type": "error", "message": "답을 만들지 못했어요. 잠시 뒤 다시 보내 주세요."}, ensure_ascii=False) + "\n"
+            events_queue.put({"type": "error", "message": "답을 만들지 못했어요. 잠시 뒤 다시 보내 주세요."})
+        finally:
+            events_queue.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def events():
+        while (event := events_queue.get()) is not None:
+            yield json.dumps(event, ensure_ascii=False, default=str) + "\n"
 
     return StreamingResponse(events(), media_type="application/x-ndjson")
 
 
 @app.post("/api/greeting")
 def greeting(user: User = Depends(current_user), model=Depends(get_llm)):
-    return {"greeting": agent.greet(user.id, model, store)}
+    with tracing.turn("greeting", user.id, None, "(앱 열기)") as root:
+        result = agent.greet(user.id, model, store)
+        root.update(output=result["text"] if result else None)
+    return {"greeting": result}
 
 
 @app.post("/api/ocr")
@@ -191,9 +214,11 @@ async def read_photo(photo: UploadFile, user: User = Depends(current_user)):
 
 @app.post("/api/report")
 def report(req: ReportRequest, user: User = Depends(current_user)):
-    # 지금은 로그로만 남긴다. 관측 도구를 붙이면 그 도구의 점수로 보낸다.
-    log("WARNING", "부적절한 답변 신고", message_id=req.message_id, reason_length=len(req.reason))
-    return {"ok": True}
+    value = 1 if req.value else 0
+    sent = tracing.score_feedback(req.trace_id, value, req.reason.strip()[:500])
+    log("WARNING" if value == 0 else "INFO", "답 피드백", value=value, message_id=req.message_id,
+        reason_length=len(req.reason), langfuse=sent)
+    return {"ok": True, "langfuse": sent}
 
 
 # ── 기억, 약속, 내 데이터 ───────────────────────────────────────────
