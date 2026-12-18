@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from app.logs import log
 
 # 에이전트 버전. 답 품질에 영향을 주는 변경(지시문, 흐름)을 배포할 때 올린다.
-AGENT_VERSION = os.environ.get("AGENT_VERSION", "").strip() or "v1"
+AGENT_VERSION = os.environ.get("AGENT_VERSION", "").strip() or "v2"
 
 # 모든 트레이스에 붙일 태그. 가짜 사용자 스크립트는 'simulated' 를 붙여 실제 사용자와 나눈다.
 DEFAULT_TAGS = [t.strip() for t in os.environ.get("TRACE_TAGS", "").split(",") if t.strip()]
